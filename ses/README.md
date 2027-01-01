@@ -8,7 +8,7 @@ Running **Qwen3.5-397B-A17B** (397 billion parameters) on two consumer GPUs at *
 |---|---|
 | GPUs | 2× NVIDIA RTX 3060 12GB |
 | Total VRAM | 24 GB |
-| RAM | 96 GB DDR4 |
+| RAM | 125 GB DDR4 |
 | Storage | NVMe SSD (~3.5 GB/s) |
 | OS | Linux, CUDA 12.1 |
 
@@ -65,13 +65,18 @@ First pass (COLD) builds an expert frequency map from the prompt. Subsequent pas
 ## Quick Start
 
 ```bash
-# 1. Repack model to 2-bit (one-time, ~1 hour)
-python src/repack_397b_2bit.py --model /path/to/Qwen3.5-397B-A17B
+# 0. Set MODEL_DIR / INPUT_DIR / OUTPUT_DIR at the top of the scripts to your model path
 
-# 2. Build CUDA extension
+# 1. Pack BF16 experts into per-layer files (~720GB, one-time)
+python src/repack_397b.py
+
+# 2. Repack the experts to 2-bit (one-time, ~1 hour)
+python src/repack_397b_2bit.py
+
+# 3. Build CUDA extension
 cd src && python setup_expert_ops.py build_ext --inplace
 
-# 3. Run
+# 4. Run
 python src/run_397b_ssd.py \
   --2bit --float8-nonexpert \
   --gpu-hot-gb 10 \
@@ -99,5 +104,5 @@ src/
   float8_nonexpert.py      # Float8 non-expert weight quantization
   gpu_predictor.py         # Expert routing predictor (experimental)
   train_cross_predictor.py # MLP predictor training
-  repack_397b_2bit.py      # 4-bit → 2-bit repack
+  repack_397b_2bit.py      # BF16 → 2-bit repack
 ```

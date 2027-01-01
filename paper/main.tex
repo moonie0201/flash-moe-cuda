@@ -18,7 +18,7 @@
 \maketitle
 
 \begin{abstract}
-Mixture-of-Experts (MoE) models achieve strong performance by activating only a small subset of experts per token, but their massive weight files create severe I/O bottlenecks on consumer hardware. We describe a system for running Qwen3.5-397B-A17B (397 billion parameters, 120GB on disk at 2-bit quantization) on two consumer NVIDIA RTX 3060 GPUs (24GB total VRAM) with 96GB DDR4 RAM. Our 3-tier expert cache---GPU VRAM (57\% hit), CPU pinned RAM (43\% hit), SSD (0.1\% miss)---achieves \textbf{1.35 tokens/second} at K=10. Reducing active experts to K=4 reaches \textbf{1.80 tokens/second} at the cost of output quality. We systematically evaluate prediction-based prefetching (n-gram, MLP, FATE gate weights), and find that all approaches are bounded by the same PCIe Gen3 ceiling of 13~GB/s, explaining why caching dominates prediction for discrete GPU systems. Apple Silicon's 400~GB/s unified memory eliminates this ceiling entirely, achieving 4.4~tok/s on the same model as a reference point.
+Mixture-of-Experts (MoE) models achieve strong performance by activating only a small subset of experts per token, but their massive weight files create severe I/O bottlenecks on consumer hardware. We describe a system for running Qwen3.5-397B-A17B (397 billion parameters, 120GB on disk at 2-bit quantization) on two consumer NVIDIA RTX 3060 GPUs (24GB total VRAM) with 125GB DDR4 RAM. Our 3-tier expert cache---GPU VRAM (57\% hit), CPU pinned RAM (43\% hit), SSD (0.1\% miss)---achieves \textbf{1.35 tokens/second} at K=10. Reducing active experts to K=4 reaches \textbf{1.80 tokens/second} at the cost of output quality. We systematically evaluate prediction-based prefetching (n-gram, MLP, FATE gate weights), and find that all approaches are bounded by the same PCIe Gen3 ceiling of 13~GB/s, explaining why caching dominates prediction for discrete GPU systems. Apple Silicon's 400~GB/s unified memory eliminates this ceiling entirely, achieving 4.4~tok/s on the same model as a reference point.
 \end{abstract}
 
 % ===================================================================
@@ -27,7 +27,7 @@ Mixture-of-Experts (MoE) models achieve strong performance by activating only a 
 
 Large Mixture-of-Experts (MoE) models~\cite{shazeer2017outrageously,fedus2022switch} achieve competitive performance while activating only a small fraction of their parameters per token. Qwen3.5-397B-A17B~\cite{qwen3.5} contains 397 billion total parameters across 512 experts per layer, with only 10 experts (K=10) activated per token. This sparsity enables on-device inference through SSD streaming, but creates a severe I/O problem: each token requires loading up to 600 expert weight tensors ($K \times 60$ layers).
 
-The model's total expert weights are 120GB at 2-bit quantization (3.38MB per expert), far exceeding the 24GB combined VRAM of two consumer RTX 3060 GPUs. Prior work on Apple Silicon (48GB unified RAM, 17.5~GB/s SSD) streams directly from SSD. Consumer desktop hardware reverses these constraints: slower SSD ($\sim$3.5~GB/s) but more RAM (96GB), creating a different optimization landscape.
+The model's total expert weights are 120GB at 2-bit quantization (3.38MB per expert), far exceeding the 24GB combined VRAM of two consumer RTX 3060 GPUs. Prior work on Apple Silicon (48GB unified RAM, 17.5~GB/s SSD) streams directly from SSD. Consumer desktop hardware reverses these constraints: slower SSD ($\sim$3.5~GB/s) but more RAM (125GB), creating a different optimization landscape.
 
 \textbf{Key question}: Can a 3-tier cache hierarchy (GPU VRAM + CPU RAM + SSD) overcome the slower SSD and PCIe bandwidth bottleneck of discrete GPU systems?
 
@@ -62,9 +62,9 @@ Apple Silicon's unified memory (400~GB/s) and fast NVMe (17.5~GB/s) enable SSD s
 
 \subsection{Hardware and Model}
 
-\textbf{Hardware}: 2$\times$ NVIDIA RTX 3060 (12GB each, 24GB total VRAM), 96GB DDR4 RAM, consumer NVMe SSD ($\sim$3.5~GB/s), PCIe Gen3 x16 ($\sim$13~GB/s H2D).
+\textbf{Hardware}: 2$\times$ NVIDIA RTX 3060 (12GB each, 24GB total VRAM), 125GB DDR4 RAM, consumer NVMe SSD ($\sim$3.5~GB/s), PCIe Gen3 x16 ($\sim$13~GB/s H2D).
 
-\textbf{Model}: Qwen3.5-397B-A17B --- 60 transformer layers (45 GatedDeltaNet linear attention + 15 full attention), 512 experts per layer, $K=10$ active experts per token, hidden dimension 4096. Expert weights: 120GB total at 2-bit (3.38MB per expert, repacked from 4-bit GPTQ).
+\textbf{Model}: Qwen3.5-397B-A17B --- 60 transformer layers (45 GatedDeltaNet linear attention + 15 full attention), 512 experts per layer, $K=10$ active experts per token, hidden dimension 4096. Expert weights: 120GB total at 2-bit (3.38MB per expert, repacked from BF16).
 
 \subsection{Layer Split}
 
