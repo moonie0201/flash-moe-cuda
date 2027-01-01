@@ -8,7 +8,7 @@ Running **Qwen3.5-397B-A17B** (397 billion parameters) on a dual RTX 3060 deskto
 |---|---|
 | GPUs | 2× NVIDIA RTX 3060 12GB |
 | Total VRAM | 24 GB |
-| RAM | 96 GB DDR4 |
+| RAM | 125 GB DDR4 |
 | Storage | NVMe SSD (~3.5 GB/s) |
 | OS | Linux, CUDA 12.1 |
 
@@ -37,7 +37,7 @@ Token → routing → which 10 experts needed?
 
 ### Key Optimizations
 
-- **2-bit quantized expert weights** — 120GB total (vs 480GB at BF16); 3.38MB per expert (repacked from 4-bit)
+- **2-bit quantized expert weights** — 120GB total (vs ~720GB at BF16); 3.38MB per expert (repacked from BF16)
 - **Float8 non-expert weights** — freed 7.64GB VRAM (19.6GB → 12.0GB)
 - **Layer-split across GPUs** — layers 0–23 on GPU0, 24–59 on GPU1
 - **Fused CUDA kernel** — 2-bit dequant + batched GEMV + SiLU in one launch
@@ -55,13 +55,18 @@ Apple Silicon (400 GB/s unified memory) eliminates this wall entirely — refere
 ```bash
 cd ses
 
-# 1. Repack model to 2-bit (one-time, ~1 hour)
-python src/repack_397b_2bit.py --model /path/to/Qwen3.5-397B-A17B
+# 0. Set MODEL_DIR / INPUT_DIR / OUTPUT_DIR at the top of the scripts to your model path
 
-# 2. Build CUDA extension
+# 1. Pack BF16 experts into per-layer files (~720GB, one-time)
+python src/repack_397b.py
+
+# 2. Repack the experts to 2-bit (one-time, ~1 hour)
+python src/repack_397b_2bit.py
+
+# 3. Build CUDA extension
 cd src && python setup_expert_ops.py build_ext --inplace && cd ..
 
-# 3. Run
+# 4. Run
 python src/run_397b_ssd.py \
   --2bit --float8-nonexpert \
   --gpu-hot-gb 10 \
@@ -88,7 +93,7 @@ ses/
     two_bit_loader.py        # 2-bit expert loader
     expert_ops.cu            # Fused CUDA kernel
     float8_nonexpert.py      # Float8 non-expert quantization
-    repack_397b_2bit.py      # 4-bit → 2-bit repack
+    repack_397b_2bit.py      # BF16 → 2-bit repack
   README.md                  # SES-specific details
   EXPERIMENTS.md             # Full experiment log
 
@@ -100,3 +105,9 @@ experiments/
   progress_log.md            # Benchmark results over time
   activation_profile_397B.json
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE). Applies to the original CUDA implementation in `ses/`, `experiments/` and `paper/main.tex`.
+
+Files carried over from the Apple Silicon Flash-MoE project by Dan Woods and Claude Opus 4.6 ([danveloper/flash-moe](https://github.com/danveloper/flash-moe)) — `metal_infer/`, `paper/flash_moe.*`, `CLAUDE.md`, `docs/`, `results.tsv`, `progress.py`, `progress.png`, `expert_index.json`, `repack_experts.py` — are not covered by this license. `metal_infer/linenoise.{c,h}` is third-party code under BSD-2-Clause (notice retained in the file headers).

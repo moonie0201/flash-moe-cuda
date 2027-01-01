@@ -1,6 +1,6 @@
 # Experiment Log — 397B MoE on Dual RTX 3060
 
-All experiments on Qwen3.5-397B-A17B, 2-bit quantized, dual RTX 3060 12GB (24GB total VRAM), 96GB DDR4.
+All experiments on Qwen3.5-397B-A17B, 2-bit quantized, dual RTX 3060 12GB (24GB total VRAM), 125GB DDR4.
 
 ## Baseline
 
@@ -135,6 +135,6 @@ At layer 23→24 boundary, prefetch used layer L's device (cuda:0) for layer L+1
 
 Apple Silicon's 400 GB/s unified memory eliminates this wall entirely:
 - Mac M3 Max (48GB, unified): **4.4 tok/s** on 397B (reference, not measured by this project)
-- Dual RTX 3060 (24GB VRAM + 96GB DDR4, PCIe): **1.35 tok/s** on 397B
+- Dual RTX 3060 (24GB VRAM + 125GB DDR4, PCIe): **1.35 tok/s** on 397B
 
 **Conclusion**: For large MoE on consumer hardware, unified memory architecture (Apple Silicon) dominates discrete GPU+PCIe regardless of software optimization depth.

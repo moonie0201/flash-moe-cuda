@@ -42,7 +42,7 @@ CPU RAM   (30GB)   → 43% hit rate  ← 0.26ms H2D
 SSD       (120GB)  →  0.1% miss    ← 1.3ms
 ```
 
-Result: **1.35 tok/s** (+17% vs llama.cpp) ✓
+Result: **1.35 tok/s** (3-tier cache, K=10, 2-bit) ✓
 
 ---
 
@@ -66,7 +66,7 @@ K=4  → 240 expert loads per token (60% less)
 
 Since PCIe is the bottleneck, fewer loads = faster token:
 
-**1.80 tok/s at K=4 (+57% vs llama.cpp)**
+**1.80 tok/s at K=4 (speed mode, quality trade-off)**
 
 Trade-off: quality is reduced but still coherent for general use.
 
